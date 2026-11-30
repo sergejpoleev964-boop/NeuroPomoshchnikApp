@@ -34,7 +34,7 @@ fun VoiceScreen(
                         selected = selectedVoice == voice,
                         onClick = { onVoiceSelected(voice) }
                     )
-                    Text(voice)
+                    Text("Русский голос ${voices.indexOf(voice) + 1}")
                 }
             }
         } else {
