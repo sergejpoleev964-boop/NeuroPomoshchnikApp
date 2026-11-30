@@ -30,7 +30,7 @@ private val Ink = Color(0xFF17152B)
 private val Purple = Color(0xFF7657F6)
 private val Pink = Color(0xFFFF6FAE)
 private val Teal = Color(0xFF45D6C5)
-private val SurfaceDark = Color(0xFF24213D)
+private val SurfaceDark = Color(0xFF12343C)
 
 data class ChatMessage(val text: String, val fromUser: Boolean)
 
@@ -103,7 +103,7 @@ fun NeuroApp() {
                         Text(
                             "Твой AI-помощник на каждый день",
                             fontSize = 12.sp,
-                            color = Color(0xFFB8B3D2)
+                            color = Color(0xFFB8DDE0)
                         )
                     }
                 }
@@ -117,7 +117,7 @@ fun NeuroApp() {
                 )
                 Text(
                     "Задай вопрос или выбери готовый инструмент",
-                    color = Color(0xFFB8B3D2),
+                    color = Color(0xFFB8DDE0),
                     fontSize = 13.sp
                 )
                 Spacer(Modifier.height(16.dp))
@@ -183,7 +183,7 @@ fun NeuroApp() {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 "Подключено к GigaChat • Ответы создаёт ИИ",
-                                color = Color(0xFF9F99B8),
+                                color = Color(0xFF8AAEB3),
                                 fontSize = 10.sp,
                                 modifier = Modifier.weight(1f)
                             )
@@ -286,12 +286,12 @@ fun ToolChip(
         label = { Text(label, fontSize = 11.sp) },
         leadingIcon = { Icon(icon, null, modifier = Modifier.size(15.dp)) },
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Color(0xFF5945A8),
+            selectedContainerColor = Color(0xFF087F91),
             selectedLabelColor = Color.White,
             selectedLeadingIconColor = Color.White,
-            containerColor = Color(0xFF292541),
-            labelColor = Color(0xFFD7D2EC),
-            iconColor = Color(0xFFD7D2EC)
+            containerColor = Color(0xFF12343C),
+            labelColor = Color(0xFFFFFFFF),
+            iconColor = Color(0xFFFFFFFF)
         ),
         border = null
     )
@@ -304,7 +304,7 @@ fun MessageBubble(message: ChatMessage) {
         horizontalArrangement = if (message.fromUser) Arrangement.End else Arrangement.Start
     ) {
         Surface(
-            color = if (message.fromUser) Color(0xFF5945A8) else SurfaceDark,
+            color = if (message.fromUser) Color(0xFF087F91) else SurfaceDark,
             shape = RoundedCornerShape(
                 topStart = 18.dp,
                 topEnd = 18.dp,
