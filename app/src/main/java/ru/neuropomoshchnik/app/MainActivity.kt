@@ -26,13 +26,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Ink = Color(0xFF17152B)
-private val Purple = Color(0xFF7657F6)
-private val Pink = Color(0xFFFF6FAE)
-private val Teal = Color(0xFF45D6C5)
-private val SurfaceDark = Color(0xFF12343C)
+private val Ink = Color(0xFFF4F7FA)
+private val Purple = Color(0xFF087F91)
+private val Pink = Color(0xFF00A6B2)
+private val Teal = Color(0xFF087F91)
+private val SurfaceDark = Color(0xFFFFFFFF)
 
-data class ChatMessage(val text: String, val fromUser: Boolean)
+data class ChatMessage(val text: String, val fromUser: Boolean, val time: String = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")))
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,12 +57,12 @@ fun NeuroApp() {
     }
 
     val gradient = Brush.linearGradient(
-        listOf(Color(0xFF6A4CFF), Color(0xFFB84BEA), Color(0xFFFF70A8))
+        listOf(Color(0xFF00D6C9), Color(0xFF00A6C8), Color(0xFF176B9A))
     )
 
     MaterialTheme(
         colorScheme = darkColorScheme(
-            primary = Color(0xFFB9A8FF),
+            primary = Color(0xFF00D6C9),
             background = Ink,
             surface = SurfaceDark,
             onBackground = Color.White,
@@ -75,7 +75,7 @@ fun NeuroApp() {
 
         Box(
             modifier = Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(Color(0xFF211A45), Ink, Color(0xFF151326)))
+                Brush.verticalGradient(listOf(Color(0xFF071923), Color(0xFF0B2632), Color(0xFF071923)))
             )
         ) {
             Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
@@ -304,7 +304,7 @@ fun MessageBubble(message: ChatMessage) {
         horizontalArrangement = if (message.fromUser) Arrangement.End else Arrangement.Start
     ) {
         Surface(
-            color = if (message.fromUser) Color(0xFF087F91) else SurfaceDark,
+            color = if (message.fromUser) Color(0xFF1596A3) else Color(0xFF07545B),
             shape = RoundedCornerShape(
                 topStart = 18.dp,
                 topEnd = 18.dp,
@@ -313,12 +313,19 @@ fun MessageBubble(message: ChatMessage) {
             ),
             modifier = Modifier.widthIn(max = 310.dp)
         ) {
-            Text(
-                message.text,
-                color = Color.White,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(14.dp)
-            )
+            Column(modifier = Modifier.padding(14.dp)) {
+                Text(
+                    message.text,
+                    color = Color.White,
+                    fontSize = 14.sp
+                )
+                Text(
+                    message.time,
+                    color = Color.White.copy(alpha = 0.65f),
+                    fontSize = 10.sp,
+                    modifier = Modifier.align(Alignment.End)
+                )
+            }
         }
     }
 }
