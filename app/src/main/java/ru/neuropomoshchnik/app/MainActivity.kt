@@ -141,7 +141,7 @@ fun NeuroApp() {
                 Button(
                     onClick = { voiceopen = true },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Purple),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF087F91)),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text("Голосовой разговор")
@@ -168,7 +168,7 @@ fun NeuroApp() {
                             onValueChange = { prompt = it },
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = {
-                                Text("Напиши сообщение…", color = Color(0xFF9994B4))
+                                Text("Напиши сообщение…", color = Color(0xFF8FB8BE))
                             },
                             minLines = 1,
                             maxLines = 4,
@@ -242,7 +242,7 @@ fun NeuroApp() {
                                 },
                                 enabled = prompt.isNotBlank(),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Purple
+                                    containerColor = Color(0xFF087F91)
                                 ),
                                 shape = RoundedCornerShape(14.dp),
                                 contentPadding = PaddingValues(
