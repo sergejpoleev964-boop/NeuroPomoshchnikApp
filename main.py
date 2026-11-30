@@ -79,3 +79,7 @@ def chat(data: ChatRequest):
             status_code=502,
             detail="Unexpected response from GigaChat"
         )
+
+@app.get("/health")
+def health():
+    return {"ok": True}
