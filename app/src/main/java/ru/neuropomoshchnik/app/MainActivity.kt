@@ -265,6 +265,9 @@ fun RobotAvatar(avatarSize: Dp) {
 @Composable
 fun Header(tool: String, onTool: (String) -> Unit) {
     var menu by remember { mutableStateOf(false) }
+    var settingsMenu by remember { mutableStateOf(false) }
+    val settingsContext = LocalContext.current
+
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -293,9 +296,34 @@ fun Header(tool: String, onTool: (String) -> Unit) {
                 Text(if (tool == "Чат") "Онлайн" else "Онлайн · $tool", color = Muted, fontSize = 15.sp)
             }
         }
-        IconButton(onClick = {}) {
+        IconButton(onClick = { settingsMenu = true }) {
             Icon(Icons.Filled.Settings, contentDescription = "Настройки", tint = TextMain, modifier = Modifier.size(30.dp))
         }
+        DropdownMenu(
+            expanded = settingsMenu,
+            onDismissRequest = { settingsMenu = false }
+        ) {
+            listOf(
+                "Внешний вид",
+                "Голос",
+                "Чат",
+                "Подключение",
+                "О приложении"
+            ).forEach { section ->
+                DropdownMenuItem(
+                    text = { Text(section) },
+                    onClick = {
+                        settingsMenu = false
+                        Toast.makeText(
+                            settingsContext,
+                            "$section — раздел выбран",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                )
+            }
+        }
+
     }
 }
 
