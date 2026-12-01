@@ -1,5 +1,13 @@
 package ru.neuropomoshchnik.app
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -77,6 +85,21 @@ fun NeuroApp() {
     val context = LocalContext.current
     val messages = remember { mutableStateListOf(ChatMessage("Здравствуйте! Чем могу вам помочь?", false)) }
     var input by remember { mutableStateOf("") }
+val voicePermissionLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.RequestPermission()
+) { granted ->
+    if (granted) {
+        startSpeechRecognition(
+            context,
+            onResult = { recognized -> input = recognized },
+            onFailure = { message ->
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
+        )
+    } else {
+        Toast.makeText(context, "Разрешите доступ к микрофону", Toast.LENGTH_SHORT).show()
+    }
+}
     var selectedTool by remember { mutableStateOf("Чат") }
     var sending by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -125,14 +148,67 @@ fun NeuroApp() {
                     sending = sending,
                     onAttach = { Toast.makeText(context, "Вложения скоро появятся", Toast.LENGTH_SHORT).show() },
                     onAction = {
-                        if (input.isBlank()) {
-                            // TODO голос: здесь вызывается ваш голосовой режим (VoiceModeDialog / VoiceScreen)
-                            Toast.makeText(context, "Голосовой режим подключается отдельно", Toast.LENGTH_SHORT).show()
-                        } else send()
-                    }
+    if (input.isBlank()) {
+        voicePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    } else send()
+}
                 )
             }
         }
+    }
+}
+
+
+private fun startSpeechRecognition(
+    context: Context,
+    onResult: (String) -> Unit,
+    onFailure: (String) -> Unit
+) {
+    if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+        onFailure("Распознавание речи недоступно на устройстве")
+        return
+    }
+
+    val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+    recognizer.setRecognitionListener(object : RecognitionListener {
+        override fun onReadyForSpeech(params: Bundle?) {}
+        override fun onBeginningOfSpeech() {}
+        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onBufferReceived(buffer: ByteArray?) {}
+        override fun onEndOfSpeech() {}
+        override fun onPartialResults(partialResults: Bundle?) {}
+        override fun onEvent(eventType: Int, params: Bundle?) {}
+
+        override fun onError(error: Int) {
+            recognizer.destroy()
+            onFailure("Не удалось распознать речь. Попробуйте ещё раз.")
+        }
+
+        override fun onResults(results: Bundle?) {
+            val recognized = results
+                ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                ?.firstOrNull()
+                .orEmpty()
+            recognizer.destroy()
+            if (recognized.isNotBlank()) onResult(recognized)
+            else onFailure("Речь не распознана")
+        }
+    })
+
+    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        putExtra(
+            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+        )
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
+        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+    }
+
+    try {
+        recognizer.startListening(intent)
+    } catch (e: Exception) {
+        recognizer.destroy()
+        onFailure("Не удалось запустить микрофон")
     }
 }
 
