@@ -57,12 +57,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val BgTop = Color(0xFF03121B)
-private val BgBottom = Color(0xFF020B12)
-private val Accent = Color(0xFF22D3EE)
-private val Muted = Color(0xFF8FB3BD)
-private val TextMain = Color(0xFFEAF7FA)
-private val BotLine = Color(0xFF14586B)
+private var appLightTheme by mutableStateOf(false)
+private val BgTop get() = if (appLightTheme) Color(0xFFF2F8FA) else Color(0xFF03121B)
+private val BgBottom get() = if (appLightTheme) Color(0xFFE5F0F3) else Color(0xFF020B12)
+private val Accent get() = if (appLightTheme) Color(0xFF087F95) else Color(0xFF22D3EE)
+private val Muted get() = if (appLightTheme) Color(0xFF52727B) else Color(0xFF8FB3BD)
+private val TextMain get() = if (appLightTheme) Color(0xFF102B34) else Color(0xFFEAF7FA)
+private val BotLine get() = if (appLightTheme) Color(0xFF9ABBC3) else Color(0xFF14586B)
 private val Online = Color(0xFF19E06B)
 
 data class ChatMessage(val text: String, val fromUser: Boolean, val time: String = nowTime())
@@ -83,6 +84,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun NeuroApp() {
     val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("neuro_settings", Context.MODE_PRIVATE) }
+    var lightTheme by remember { mutableStateOf(prefs.getBoolean("light_theme", false)) }
+    var voiceEnabled by remember { mutableStateOf(prefs.getBoolean("voice_enabled", true)) }
+    var settingsSection by remember { mutableStateOf<String?>(null) }
+    var connectionStatus by remember { mutableStateOf("Проверка ещё не выполнялась") }
+    var confirmClear by remember { mutableStateOf(false) }
+    SideEffect { appLightTheme = lightTheme }
     val messages = remember { mutableStateListOf(ChatMessage("Здравствуйте! Чем могу вам помочь?", false)) }
     var input by remember { mutableStateOf("") }
 val voicePermissionLauncher = rememberLauncherForActivityResult(
@@ -126,13 +134,44 @@ val voicePermissionLauncher = rememberLauncherForActivityResult(
         }.start()
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = BgBottom, surface = BgTop)) {
+    fun checkConnection() {
+        connectionStatus = "Проверяю соединение..."
+        Thread {
+            val result = try {
+                val url = SERVER_URL.substringBeforeLast("/chat") + "/health"
+                val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                connection.requestMethod = "GET"
+                connection.connectTimeout = 10000
+                connection.readTimeout = 10000
+                val code = connection.responseCode
+                connection.disconnect()
+                if (code in 200..299) "Сервер доступен (HTTP $code)"
+                else "Ошибка сервера (HTTP $code)"
+            } catch (_: Exception) {
+                "Нет соединения с сервером"
+            }
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                connectionStatus = result
+            }
+        }.start()
+    }
+
+    MaterialTheme(
+        colorScheme = if (lightTheme)
+            lightColorScheme(primary = Accent, background = BgBottom, surface = BgTop)
+        else
+            darkColorScheme(primary = Accent, background = BgBottom, surface = BgTop)
+    ) {
         Box(
             Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(BgTop, BgBottom)))
         ) {
             WaveBackground()
             Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
-                Header(selectedTool) { selectedTool = it }
+                Header(
+                    selectedTool,
+                    onTool = { selectedTool = it },
+                    onSettingsSection = { settingsSection = it }
+                )
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -149,11 +188,83 @@ val voicePermissionLauncher = rememberLauncherForActivityResult(
                     onAttach = { Toast.makeText(context, "Вложения скоро появятся", Toast.LENGTH_SHORT).show() },
                     onAction = {
     if (input.isBlank()) {
-        voicePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        if (voiceEnabled) {
+            voicePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            Toast.makeText(context, "Голосовой ввод выключен в настройках", Toast.LENGTH_SHORT).show()
+        }
     } else send()
 }
                 )
             }
+        }
+        if (settingsSection != null) {
+            AlertDialog(
+                onDismissRequest = { settingsSection = null },
+                title = { Text(settingsSection!!) },
+                text = {
+                    when (settingsSection) {
+                        "Внешний вид" -> Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (lightTheme) "Светлая тема" else "Тёмная тема", modifier = Modifier.weight(1f))
+                            Switch(checked = lightTheme, onCheckedChange = {
+                                lightTheme = it
+                                prefs.edit().putBoolean("light_theme", it).apply()
+                            })
+                        }
+                        "Голос" -> Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (voiceEnabled) "Голосовой ввод включён" else "Голосовой ввод выключен", modifier = Modifier.weight(1f))
+                            Switch(checked = voiceEnabled, onCheckedChange = {
+                                voiceEnabled = it
+                                prefs.edit().putBoolean("voice_enabled", it).apply()
+                            })
+                        }
+                        "Чат" -> Column {
+                            Text("Можно очистить историю сообщений на этом устройстве.")
+                            Spacer(Modifier.height(12.dp))
+                            Button(onClick = { confirmClear = true }) {
+                                Text("Очистить историю")
+                            }
+                        }
+                        "Подключение" -> Column {
+                            Text(connectionStatus)
+                            Spacer(Modifier.height(12.dp))
+                            Button(onClick = { checkConnection() }) {
+                                Text("Проверить соединение")
+                            }
+                        }
+                        "О приложении" -> Text(
+                            "Нейропомощник\nВерсия приложения: 1.0\nЧат с ИИ и голосовой ввод на русском языке."
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { settingsSection = null }) {
+                        Text("Готово")
+                    }
+                }
+            )
+        }
+        if (confirmClear) {
+            AlertDialog(
+                onDismissRequest = { confirmClear = false },
+                title = { Text("Очистить историю?") },
+                text = { Text("Все сообщения в текущем чате будут удалены.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        messages.clear()
+                        messages.add(ChatMessage("История очищена. Чем могу помочь?", false))
+                        confirmClear = false
+                        settingsSection = null
+                    }) {
+                        Text("Очистить")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmClear = false }) {
+                        Text("Отмена")
+                    }
+                }
+            )
         }
     }
 }
@@ -263,10 +374,13 @@ fun RobotAvatar(avatarSize: Dp) {
 }
 
 @Composable
-fun Header(tool: String, onTool: (String) -> Unit) {
+fun Header(
+    tool: String,
+    onTool: (String) -> Unit,
+    onSettingsSection: (String) -> Unit
+) {
     var menu by remember { mutableStateOf(false) }
     var settingsMenu by remember { mutableStateOf(false) }
-    val settingsContext = LocalContext.current
 
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -314,11 +428,7 @@ fun Header(tool: String, onTool: (String) -> Unit) {
                     text = { Text(section) },
                     onClick = {
                         settingsMenu = false
-                        Toast.makeText(
-                            settingsContext,
-                            "$section — раздел выбран",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        onSettingsSection(section)
                     }
                 )
             }
